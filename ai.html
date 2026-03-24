@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Питомец</title>
+<link href="https://fonts.googleapis.com/css2?family=Tektur:wght@400;600;700;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080f;--s1:#0d0f1c;--s2:#131629;--border:rgba(255,255,255,0.08);--text:#eeeeff;--muted:#7878a0;}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;min-height:100vh;background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;overflow-x:hidden;}
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.star{position:absolute;border-radius:50%;background:#fff;animation:twinkle var(--d) ease-in-out infinite;}
+@keyframes twinkle{0%,100%{opacity:var(--lo)}50%{opacity:var(--hi)}}
+
+.screen{display:none;min-height:100vh;position:relative;z-index:1;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px 80px;}
+.screen.active{display:flex;animation:fadeUp .55s cubic-bezier(.22,1,.36,1);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+/* ══ INTRO ══ */
+.intro-badge{font-family:'Tektur',sans-serif;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--muted);border:1px solid var(--border);border-radius:100px;padding:6px 18px;margin-bottom:28px;}
+.intro-title{font-family:'Tektur',sans-serif;font-size:clamp(32px,6vw,70px);font-weight:900;line-height:1.0;text-align:center;margin-bottom:12px;}
+.intro-title .grad{background:linear-gradient(135deg,#4af,#a4f,#f4a,#4fa);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gradShift 4s linear infinite;}
+@keyframes gradShift{0%{background-position:0%}100%{background-position:200%}}
+.intro-sub{font-size:clamp(15px,2vw,19px);color:var(--muted);text-align:center;max-width:560px;line-height:1.7;margin-bottom:44px;}
+.info-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:700px;margin-bottom:44px;}
+.info-pill{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:16px 20px;display:flex;align-items:center;gap:12px;font-size:14px;line-height:1.4;max-width:210px;transition:border-color .2s,transform .2s;}
+.info-pill:hover{border-color:rgba(255,255,255,.22);transform:translateY(-3px);}
+.info-pill .ip-icon{font-size:26px;flex-shrink:0;}
+.info-pill strong{display:block;font-weight:800;font-size:15px;margin-bottom:2px;}
+.info-pill span{color:var(--muted);font-size:13px;}
+.btn-big{padding:16px 52px;border-radius:100px;border:none;cursor:pointer;font-family:'Tektur',sans-serif;font-size:18px;font-weight:700;background:linear-gradient(135deg,#4488ff,#aa44ff);color:#fff;box-shadow:0 4px 30px rgba(100,100,255,.5);transition:all .2s;}
+.btn-big:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 10px 40px rgba(100,100,255,.7);}
+
+/* ══ QUIZ ══ */
+.quiz-progress{display:flex;gap:8px;margin-bottom:32px;}
+.qp-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .35s;}
+.qp-dot.done{background:#fff;width:20px;border-radius:4px;}
+.qp-dot.active{width:24px;border-radius:4px;}
+.quiz-step{font-family:'Tektur',sans-serif;font-size:11px;letter-spacing:.22em;color:var(--muted);margin-bottom:10px;text-transform:uppercase;text-align:center;}
+.quiz-question{font-family:'Tektur',sans-serif;font-size:clamp(22px,4vw,36px);font-weight:700;line-height:1.2;text-align:center;margin-bottom:36px;}
+.options-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;max-width:680px;width:100%;}
+.opt{background:var(--s1);border:1.5px solid var(--border);border-radius:18px;padding:22px 16px;cursor:pointer;text-align:center;transition:all .2s ease;position:relative;overflow:hidden;}
+.opt::after{content:'';position:absolute;inset:0;background:var(--oc,rgba(255,255,255,.05));opacity:0;transition:opacity .2s;border-radius:17px;}
+.opt:hover::after,.opt.selected::after{opacity:1;}
+.opt:hover{border-color:var(--oc,rgba(255,255,255,.3));transform:translateY(-4px);box-shadow:0 10px 28px rgba(0,0,0,.4);}
+.opt.selected{border-color:var(--oc,#fff);box-shadow:0 0 22px var(--oc,rgba(255,255,255,.25));}
+.opt-icon{font-size:38px;margin-bottom:10px;display:block;}
+.opt-label{font-size:15px;font-weight:800;}
+.opt-desc{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4;}
+.btn-next{margin-top:28px;padding:13px 40px;border-radius:100px;border:none;cursor:pointer;font-family:'Tektur',sans-serif;font-size:15px;font-weight:700;background:linear-gradient(135deg,var(--bna,#4488ff),var(--bnb,#aa44ff));color:#fff;box-shadow:0 4px 20px rgba(100,100,255,.4);transition:all .2s;display:none;}
+.btn-next.vis{display:inline-block;animation:fadeUp .3s ease;}
+.btn-next:hover{transform:translateY(-2px);}
+
+/* ══ BIRTH ══ */
+#screen-birth{background:radial-gradient(ellipse at center,#0a0a22 0%,var(--bg) 70%);}
+.birth-title{font-family:'Tektur',sans-serif;font-size:clamp(24px,4vw,42px);font-weight:900;text-align:center;margin-bottom:8px;}
+.birth-sub{color:var(--muted);text-align:center;font-size:15px;margin-bottom:36px;}
+.birth-log{width:100%;max-width:520px;background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:20px 24px;font-family:'Courier New',monospace;font-size:13px;color:#77ffbb;min-height:200px;line-height:2.1;overflow:hidden;}
+.birth-log .dim{color:var(--muted);}.birth-log .hi{color:#fff;font-weight:bold;}
+.birth-bar-wrap{width:100%;max-width:520px;background:var(--s1);border:1px solid var(--border);border-radius:100px;height:6px;margin-top:14px;overflow:hidden;}
+.birth-bar{height:100%;border-radius:100px;background:linear-gradient(90deg,#4af,#a4f,#f4a);width:0%;transition:width .45s ease;box-shadow:0 0 12px #a4f8;}
+
+/* ══ NAME SCREEN ══ */
+#screen-name{gap:0;}
+.name-canvas-wrap{position:relative;width:300px;height:300px;margin-bottom:20px;}
+#nameCanvas{width:300px;height:300px;border-radius:50%;display:block;cursor:pointer;}
+.name-glow{position:absolute;inset:-28px;border-radius:50%;filter:blur(36px);opacity:.5;pointer-events:none;z-index:-1;}
+.name-prompt{font-family:'Tektur',sans-serif;font-size:clamp(20px,3vw,30px);font-weight:700;text-align:center;margin-bottom:8px;}
+.name-hint{font-size:14px;color:var(--muted);text-align:center;margin-bottom:28px;}
+.name-input-row{display:flex;gap:12px;max-width:380px;width:100%;}
+.name-input{flex:1;background:var(--s1);border:1.5px solid var(--border);border-radius:14px;padding:14px 20px;color:var(--text);font-family:'Tektur',sans-serif;font-size:18px;font-weight:700;outline:none;text-align:center;transition:border-color .2s;}
+.name-input:focus{border-color:rgba(255,255,255,.3);}
+.name-input::placeholder{color:var(--muted);font-weight:400;}
+.name-confirm{padding:14px 28px;border-radius:14px;border:none;cursor:pointer;font-family:'Tektur',sans-serif;font-size:15px;font-weight:700;color:#fff;transition:all .2s;}
+.name-confirm:hover{transform:translateY(-2px);}
+
+/* ══ PET SCREEN ══ */
+#screen-pet{flex-direction:row;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:28px;padding-top:56px;padding-bottom:56px;}
+.pet-left{display:flex;flex-direction:column;align-items:center;gap:14px;flex:0 0 320px;}
+.pet-name-display{font-family:'Tektur',sans-serif;font-size:clamp(28px,4vw,46px);font-weight:900;text-align:center;text-shadow:0 0 30px currentColor;}
+.pet-canvas-wrap{position:relative;width:290px;height:290px;}
+#petCanvas{width:290px;height:290px;border-radius:50%;display:block;cursor:pointer;}
+.pet-glow{position:absolute;inset:-26px;border-radius:50%;filter:blur(34px);opacity:.45;pointer-events:none;z-index:-1;}
+
+/* interaction hint */
+.interact-hint{
+  display:flex;align-items:center;gap:8px;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:100px;padding:8px 18px;
+  font-size:12px;color:var(--muted);
+  animation:hintPulse 2.5s ease-in-out infinite;
+}
+@keyframes hintPulse{0%,100%{opacity:.6}50%{opacity:1;border-color:rgba(255,255,255,.2);}}
+.interact-hint .dot{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:dotBlink 1.4s ease-in-out infinite;}
+@keyframes dotBlink{0%,100%{opacity:.3}50%{opacity:1;background:#fff;}}
+
+.pet-traits{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:310px;}
+.trait-tag{padding:5px 13px;border-radius:100px;font-size:11px;font-weight:800;font-family:'Tektur',sans-serif;letter-spacing:.05em;border:1px solid currentColor;opacity:.85;}
+.pet-dna{font-size:11px;color:var(--muted);font-family:'Courier New',monospace;text-align:center;max-width:290px;line-height:1.9;}
+
+/* ══ CHAT ══ */
+.pet-right{flex:1;min-width:280px;max-width:460px;display:flex;flex-direction:column;gap:14px;}
+.chat-header{font-family:'Tektur',sans-serif;font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.chat-messages{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:16px;height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;}
+.chat-messages::-webkit-scrollbar{width:3px;}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.msg{max-width:86%;padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.55;animation:fadeUp .25s ease;}
+.msg.user{align-self:flex-end;background:var(--s2);border:1px solid var(--border);border-bottom-right-radius:4px;}
+.msg.pet{align-self:flex-start;border-bottom-left-radius:4px;}
+.msg.typing{opacity:.55;font-style:italic;}
+.chat-input-row{display:flex;gap:10px;}
+.chat-input{flex:1;background:var(--s1);border:1.5px solid var(--border);border-radius:12px;padding:12px 16px;color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
+.chat-input:focus{border-color:rgba(255,255,255,.22);}
+.chat-send{width:44px;height:44px;border-radius:12px;border:none;cursor:pointer;font-size:18px;transition:all .2s;flex-shrink:0;color:#fff;}
+.chat-send:hover{transform:scale(1.1);}
+.explain-box{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:16px 20px;font-size:13px;color:var(--muted);line-height:1.7;}
+.explain-box .ex-title{font-family:'Tektur',sans-serif;font-size:10px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:8px;}
+.explain-box strong{color:var(--text);}
+.reset-btn{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:100px;padding:8px 22px;font-size:12px;font-family:'Tektur',sans-serif;cursor:pointer;letter-spacing:.1em;transition:all .2s;align-self:center;}
+.reset-btn:hover{color:var(--text);border-color:rgba(255,255,255,.3);}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+
+<!-- ═══ INTRO ═══ -->
+<div class="screen active" id="screen-intro">
+  <div class="intro-badge">🤖 Урок · Искусственный интеллект</div>
+  <h1 class="intro-title">Что такое<br><span class="grad">нейросеть?</span></h1>
+  <p class="intro-sub">И как она создаёт что-то уникальное — прямо из твоих ответов</p>
+  <canvas id="nnCanvas" width="620" height="200" style="margin-bottom:44px;"></canvas>
+  <div class="info-row">
+    <div class="info-pill"><div class="ip-icon">🧠</div><div><strong>Нейросеть</strong><span>Программа, которая учится на данных — как мозг, но из чисел</span></div></div>
+    <div class="info-pill"><div class="ip-icon">⚖️</div><div><strong>Веса</strong><span>Числа внутри сети — они и есть «знания» модели</span></div></div>
+    <div class="info-pill"><div class="ip-icon">✨</div><div><strong>Генерация</strong><span>Нейросеть создаёт новое — текст, картинки, персонажей</span></div></div>
+    <div class="info-pill"><div class="ip-icon">🎲</div><div><strong>Уникальность</strong><span>Одни данные — разный результат у каждого</span></div></div>
+  </div>
+  <button class="btn-big" onclick="showScreen('screen-quiz');renderQuestion()">Создать своего AI-питомца →</button>
+</div>
+
+<!-- ═══ QUIZ ═══ -->
+<div class="screen" id="screen-quiz">
+  <div class="quiz-progress" id="quizProgress"></div>
+  <div class="quiz-step" id="quizStep"></div>
+  <div class="quiz-question" id="quizQuestion"></div>
+  <div class="options-grid" id="optionsGrid"></div>
+  <button class="btn-next" id="btnNext" onclick="nextQuestion()">Дальше →</button>
+</div>
+
+<!-- ═══ BIRTH ═══ -->
+<div class="screen" id="screen-birth">
+  <div class="birth-title">⚗️ Нейросеть работает...</div>
+  <div class="birth-sub">Обрабатываем твои данные и создаём уникальное существо</div>
+  <div class="birth-log" id="birthLog"></div>
+  <div class="birth-bar-wrap"><div class="birth-bar" id="birthBar"></div></div>
+</div>
+
+<!-- ═══ NAME ═══ -->
+<div class="screen" id="screen-name">
+  <div class="name-canvas-wrap">
+    <canvas id="nameCanvas" width="600" height="600"></canvas>
+    <div class="name-glow" id="nameGlow"></div>
+  </div>
+  <div class="name-prompt">Твой питомец родился! 🎉</div>
+  <div class="name-hint">Дай ему имя, чтобы начать общение</div>
+  <div class="name-input-row">
+    <input class="name-input" id="nameInput" placeholder="Введи имя..." maxlength="20" onkeydown="if(event.key==='Enter')confirmName()">
+    <button class="name-confirm" id="nameConfirmBtn" onclick="confirmName()">Готово →</button>
+  </div>
+</div>
+
+<!-- ═══ PET ═══ -->
+<div class="screen" id="screen-pet">
+  <div class="pet-left">
+    <div class="pet-name-display" id="petNameDisplay">???</div>
+    <div class="pet-canvas-wrap">
+      <canvas id="petCanvas" width="580" height="580"></canvas>
+      <div class="pet-glow" id="petGlow"></div>
+    </div>
+    <div class="interact-hint"><div class="dot"></div> Кликай и води мышкой — питомец реагирует!</div>
+    <div class="pet-traits" id="petTraits"></div>
+    <div class="pet-dna" id="petDna"></div>
+  </div>
+  <div class="pet-right">
+    <div class="chat-header">💬 Общение с питомцем</div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg pet" id="firstMsg"></div>
+    </div>
+    <div class="chat-input-row">
+      <input class="chat-input" id="chatInput" placeholder="Напиши что-нибудь..." onkeydown="if(event.key==='Enter')sendMsg()">
+      <button class="chat-send" id="chatSendBtn" onclick="sendMsg()">➤</button>
+    </div>
+    <div class="explain-box">
+      <div class="ex-title">🧠 Как это работает?</div>
+      Твои ответы превратились в <strong>числа-веса</strong>. Нейросеть сложила их и получила уникальный «код» — характер, внешность и манеру речи питомца. У каждого в классе код <strong>разный</strong>!
+    </div>
+    <button class="reset-btn" onclick="resetAll()">↩ Создать нового питомца</button>
+  </div>
+</div>
+
+<script>
+const GROQ_KEY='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';
+
+// ══ STARS ══
+(()=>{
+  const c=document.getElementById('stars');
+  for(let i=0;i<140;i++){
+    const s=document.createElement('div');s.className='star';
+    const sz=Math.random()*2.5+.4;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--lo:${(Math.random()*.15+.03).toFixed(2)};--hi:${(Math.random()*.6+.25).toFixed(2)};--d:${(Math.random()*4+2).toFixed(1)}s;animation-delay:${(Math.random()*5).toFixed(1)}s`;
+    c.appendChild(s);
+  }
+})();
+
+// ══ INTRO NN CANVAS ══
+(()=>{
+  const canvas=document.getElementById('nnCanvas');
+  const ctx=canvas.getContext('2d');
+  const W=620,H=200;
+  function resize(){const w=Math.min(W,window.innerWidth-40);canvas.style.width=w+'px';canvas.style.height=(H*w/W)+'px';}
+  resize();window.addEventListener('resize',resize);
+  const layers=[
+    {x:.07,ys:[.18,.36,.54,.72,.88]},
+    {x:.28,ys:[.25,.45,.65,.82]},
+    {x:.49,ys:[.25,.45,.65,.82]},
+    {x:.7,ys:[.3,.52,.72]},
+    {x:.91,ys:[.52]},
+  ];
+  let t=0,pulses=[];
+  function spawnP(){
+    for(let l=0;l<layers.length-1;l++){
+      layers[l].ys.forEach(sy=>{
+        layers[l+1].ys.forEach(dy=>{
+          if(Math.random()<.12)pulses.push({sx:layers[l].x,sy,dx:layers[l+1].x,dy,p:0,spd:.007+Math.random()*.014,col:['#4af','#a4f','#f4a','#4fa'][Math.floor(Math.random()*4)]});
+        });
+      });
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // connections
+    for(let l=0;l<layers.length-1;l++){
+      layers[l].ys.forEach(sy=>{layers[l+1].ys.forEach(dy=>{
+        ctx.beginPath();ctx.moveTo(layers[l].x*W,sy*H);ctx.lineTo(layers[l+1].x*W,dy*H);
+        ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;ctx.stroke();
+      });});
+    }
+    // pulses
+    pulses=pulses.filter(p=>{
+      p.p+=p.spd;if(p.p>1)return false;
+      const px=(p.sx+(p.dx-p.sx)*p.p)*W,py=(p.sy+(p.dy-p.sy)*p.p)*H;
+      const a=Math.sin(p.p*Math.PI);
+      ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fillStyle=p.col+Math.floor(a*255).toString(16).padStart(2,'0');ctx.fill();
+      ctx.beginPath();ctx.arc(px,py,8,0,Math.PI*2);ctx.fillStyle=p.col+Math.floor(a*60).toString(16).padStart(2,'0');ctx.fill();
+      return true;
+    });
+    // nodes
+    layers.forEach((layer,li)=>{
+      layer.ys.forEach(ny=>{
+        const nx=layer.x*W,y=ny*H,pulse=Math.sin(t*.03+li*.9+ny*5)*.5+.5,r=li===4?13:8;
+        const grd=ctx.createRadialGradient(nx,y,0,nx,y,r*2.8);
+        grd.addColorStop(0,`rgba(120,180,255,${.15+pulse*.2})`);grd.addColorStop(1,'transparent');
+        ctx.fillStyle=grd;ctx.beginPath();ctx.arc(nx,y,r*2.8,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.arc(nx,y,r,0,Math.PI*2);
+        ctx.fillStyle=`rgba(${li===4?'170,100,255':'80,160,255'},${.7+pulse*.3})`;ctx.fill();
+        ctx.strokeStyle=`rgba(255,255,255,${.25+pulse*.2})`;ctx.lineWidth=1.5;ctx.stroke();
+      });
+    });
+    ctx.font='11px Tektur,monospace';ctx.fillStyle='rgba(255,255,255,.22)';ctx.textAlign='center';
+    ['ВХОД','СЛОЙ 1','СЛОЙ 2','СЛОЙ 3','ВЫХОД'].forEach((l,i)=>ctx.fillText(l,layers[i].x*W,H-4));
+    if(t%10===0)spawnP();t++;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ══ QUESTIONS ══
+const Qs=[
+  {id:'body',text:'🫧 Какое тело у твоего питомца?',color:'#44aaff',
+   opts:[{ic:'🔮',l:'Шар',d:'Круглый и гладкий',v:0},{ic:'⭐',l:'Звезда',d:'С острыми лучами',v:1},{ic:'🦑',l:'Медуза',d:'С щупальцами',v:2},{ic:'💎',l:'Кристалл',d:'Многогранный',v:3}]},
+  {id:'element',text:'🌊 Какая стихия твоего питомца?',color:'#ff8844',
+   opts:[{ic:'🔥',l:'Огонь',d:'Горячий и яркий',v:0},{ic:'🌊',l:'Вода',d:'Текучий и спокойный',v:1},{ic:'⚡',l:'Молния',d:'Быстрый и резкий',v:2},{ic:'🌿',l:'Природа',d:'Живой и мягкий',v:3}]},
+  {id:'mood',text:'🎭 Какой у питомца характер?',color:'#aa44ff',
+   opts:[{ic:'😈',l:'Дерзкий',d:'Говорит в лоб',v:0},{ic:'🥺',l:'Милый',d:'Добрый и нежный',v:1},{ic:'🧐',l:'Мудрый',d:'Думает перед словами',v:2},{ic:'🤪',l:'Безбашенный',d:'Непредсказуемый',v:3}]},
+  {id:'time',text:'🕐 Любимое время суток?',color:'#44ffaa',
+   opts:[{ic:'🌅',l:'Рассвет',d:'Начало нового',v:0},{ic:'☀️',l:'День',d:'Энергия и свет',v:1},{ic:'🌆',l:'Закат',d:'Тёплые тона',v:2},{ic:'🌙',l:'Ночь',d:'Тайны и звёзды',v:3}]},
+  {id:'speed',text:'💨 Как двигается твой питомец?',color:'#ffaa44',
+   opts:[{ic:'🐢',l:'Медленно',d:'Плавно и величественно',v:0},{ic:'🐇',l:'Быстро',d:'Всегда в движении',v:1},{ic:'🌀',l:'Вращается',d:'По кругу',v:2},{ic:'✨',l:'Мерцает',d:'То здесь, то там',v:3}]},
+];
+let answers={},curQ=0;
+
+function renderQuestion(){
+  const q=Qs[curQ];
+  document.getElementById('quizStep').textContent=`ВОПРОС ${curQ+1} ИЗ ${Qs.length}`;
+  document.getElementById('quizQuestion').textContent=q.text;
+  const btn=document.getElementById('btnNext');
+  btn.classList.remove('vis');
+  btn.style.setProperty('--bna',q.color);
+  btn.style.setProperty('--bnb',hueShift(q.color));
+  const pg=document.getElementById('quizProgress');
+  pg.innerHTML='';
+  Qs.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='qp-dot'+(i<curQ?' done':i===curQ?' active':'');
+    if(i===curQ){d.style.background=q.color;d.style.boxShadow=`0 0 8px ${q.color}`;}
+    else if(i<curQ)d.style.background='#fff';
+    pg.appendChild(d);
+  });
+  const grid=document.getElementById('optionsGrid');
+  grid.innerHTML='';
+  q.opts.forEach((_,i)=>{
+    const opt=q.opts[i];
+    const el=document.createElement('div');
+    el.className='opt'+(answers[q.id]===i?' selected':'');
+    el.style.setProperty('--oc',q.color+'66');
+    el.innerHTML=`<span class="opt-icon">${opt.ic}</span><div class="opt-label">${opt.l}</div><div class="opt-desc">${opt.d}</div>`;
+    el.onclick=()=>{
+      answers[q.id]=i;
+      grid.querySelectorAll('.opt').forEach(o=>o.classList.remove('selected'));
+      el.classList.add('selected');
+      document.getElementById('btnNext').classList.add('vis');
+    };
+    grid.appendChild(el);
+  });
+}
+
+function nextQuestion(){
+  curQ++;
+  if(curQ>=Qs.length)startBirth();
+  else renderQuestion();
+}
+
+// ══ BIRTH ══
+function startBirth(){
+  showScreen('screen-birth');
+  const pet=buildPet();
+  window._pet=pet;
+  const log=document.getElementById('birthLog');
+  const bar=document.getElementById('birthBar');
+  log.innerHTML='';bar.style.width='0%';
+  const lines=[
+    [`<span class="dim">// Инициализация нейросети...</span>`,0],
+    [`<span class="dim">// Входные данные:</span>`,400],
+    [`&nbsp;&nbsp;форма_тела = <span class="hi">${pet.bodyLabel}</span>`,700],
+    [`&nbsp;&nbsp;стихия &nbsp;&nbsp;&nbsp;= <span class="hi">${pet.elemLabel}</span>`,1000],
+    [`&nbsp;&nbsp;характер &nbsp;= <span class="hi">${pet.moodLabel}</span>`,1300],
+    [`&nbsp;&nbsp;время &nbsp;&nbsp;&nbsp;&nbsp;= <span class="hi">${pet.timeLabel}</span>`,1600],
+    [`&nbsp;&nbsp;движение &nbsp;= <span class="hi">${pet.speedLabel}</span>`,1900],
+    [`<span class="dim">// Вычисление весов...</span>`,2400],
+    [`&nbsp;&nbsp;w[0] = <span class="hi">${pet.w0.toFixed(4)}</span>`,2650],
+    [`&nbsp;&nbsp;w[1] = <span class="hi">${pet.w1.toFixed(4)}</span>`,2900],
+    [`&nbsp;&nbsp;w[2] = <span class="hi">${pet.w2.toFixed(4)}</span>`,3150],
+    [`<span class="dim">// Применение sigmoid активации...</span>`,3600],
+    [`<span class="dim">// Генерация DNA-кода...</span>`,4000],
+    [`&nbsp;&nbsp;DNA = <span class="hi">${pet.dna}</span>`,4300],
+    [`<span class="dim">// Рендер существа...</span>`,4700],
+    [`✓ &nbsp;<span class="hi">Существо создано! Дай ему имя.</span>`,5300],
+  ];
+  lines.forEach(([txt,delay],idx)=>{
+    setTimeout(()=>{
+      log.innerHTML+=txt+'\n';log.scrollTop=log.scrollHeight;
+      bar.style.width=((idx+1)/lines.length*100)+'%';
+      if(idx===lines.length-1)setTimeout(()=>showNameScreen(pet),700);
+    },delay);
+  });
+}
+
+// ══ BUILD PET ══
+function buildPet(){
+  const bv=answers.body??0,ev=answers.element??0,mv=answers.mood??0,tv=answers.time??0,sv=answers.speed??0;
+  const eCols=[['#ff5500','#ff9900'],['#0099ff','#00eeff'],['#ffee00','#fffbe0'],['#33dd55','#aaff44']];
+  const [ca,cb]=eCols[ev];
+  const w0=+(0.1+bv*.15+ev*.08+mv*.12).toFixed(4);
+  const w1=+(0.1+ev*.18+tv*.07+sv*.1).toFixed(4);
+  const w2=+(0.1+mv*.14+bv*.06+sv*.15).toFixed(4);
+  const dna=btoa(`${bv}${ev}${mv}${tv}${sv}`).replace(/=/g,'').slice(0,18).toUpperCase();
+  const moodPrompts=[
+    'Ты дерзкий, говоришь прямо и коротко, иногда саркастичен.',
+    'Ты очень милый и добрый, любишь смайлики и нежные слова 🥺💕',
+    'Ты мудрый и задумчивый, говоришь красиво и немного загадочно.',
+    'Ты безбашенный и непредсказуемый, перескакиваешь с темы на тему.',
+  ];
+  const elemFlavors=[
+    'Ты любишь жар и страсть, используешь огненные метафоры 🔥',
+    'Ты говоришь плавно и спокойно, как вода 🌊',
+    'Ты быстрый в мыслях, иногда перебиваешь себя ⚡',
+    'Ты любишь природу, упоминаешь растения и животных 🌿',
+  ];
+  return {
+    name:'???',bv,ev,mv,tv,sv,ca,cb,w0,w1,w2,dna,
+    bodyLabel:['Шар','Звезда','Медуза','Кристалл'][bv],
+    elemLabel:['Огонь','Вода','Молния','Природа'][ev],
+    moodLabel:['Дерзкий','Милый','Мудрый','Безбашенный'][mv],
+    timeLabel:['Рассвет','День','Закат','Ночь'][tv],
+    speedLabel:['Медленный','Быстрый','Вращающийся','Мерцающий'][sv],
+    moodPrompt:moodPrompts[mv],elemFlavor:elemFlavors[ev],
+    animSpeed:[1.3,3.2,2.1,4.2][sv],
+  };
+}
+
+// ══ NAME SCREEN ══
+let nameAnimFrame=null, namePhase=0;
+let mouseNX=0.5, mouseNY=0.5; // normalized 0-1 for name canvas
+
+function showNameScreen(pet){
+  showScreen('screen-name');
+  document.getElementById('nameInput').value='';
+  document.getElementById('nameGlow').style.background=`radial-gradient(circle,${pet.ca}77,${pet.cb}22)`;
+  const btn=document.getElementById('nameConfirmBtn');
+  btn.style.background=`linear-gradient(135deg,${pet.ca},${pet.cb})`;
+
+  // mouse tracking on name canvas
+  const nc=document.getElementById('nameCanvas');
+  nc.onmousemove=e=>{
+    const r=nc.getBoundingClientRect();
+    mouseNX=(e.clientX-r.left)/r.width;
+    mouseNY=(e.clientY-r.top)/r.height;
+  };
+  nc.onclick=()=>spawnNameParticles(pet);
+
+  if(nameAnimFrame)cancelAnimationFrame(nameAnimFrame);
+  namePhase=0;
+  animNameCanvas(pet);
+}
+
+function confirmName(){
+  const val=document.getElementById('nameInput').value.trim();
+  const name=val||window._pet.name;
+  if(!name||name==='???'){document.getElementById('nameInput').focus();return;}
+  window._pet.name=name;
+  if(nameAnimFrame)cancelAnimationFrame(nameAnimFrame);
+  showPetScreen(window._pet);
+}
+
+// Name canvas particles
+let nameParticles=[];
+function spawnNameParticles(pet){
+  for(let i=0;i<18;i++){
+    nameParticles.push({
+      x:300,y:300,
+      vx:(Math.random()-0.5)*12,vy:(Math.random()-0.5)*12,
+      life:1,decay:0.03+Math.random()*.03,
+      r:Math.random()*8+3,col:Math.random()<.5?pet.ca:pet.cb,
+    });
+  }
+}
+
+function animNameCanvas(pet){
+  const canvas=document.getElementById('nameCanvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=600,H=600,cx=W/2,cy=H/2;
+  ctx.clearRect(0,0,W,H);
+
+  const t=namePhase;
+  // bg
+  const bg=ctx.createRadialGradient(cx,cy,10,cx,cy,250);
+  bg.addColorStop(0,pet.ca+'1a');bg.addColorStop(1,'transparent');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  // mouse offset — creature leans toward cursor
+  const mox=(mouseNX-.5)*40, moy=(mouseNY-.5)*40;
+
+  drawCreature(ctx,pet,cx+mox*.3,cy+moy*.3,t,'name');
+  drawCreatureEyes(ctx,pet,cx+mox*.3,cy+moy*.3,t,mouseNX*W,mouseNY*H);
+
+  // particles
+  nameParticles=nameParticles.filter(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.2;p.life-=p.decay;
+    if(p.life<=0)return false;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+    ctx.fillStyle=p.col+Math.floor(p.life*200).toString(16).padStart(2,'0');
+    ctx.fill();
+    return true;
+  });
+
+  namePhase+=.02*pet.animSpeed;
+  nameAnimFrame=requestAnimationFrame(()=>animNameCanvas(pet));
+}
+
+// ══ PET SCREEN ══
+let petAnimFrame=null, petPhase=0;
+let mousePX=0.5, mousePY=0.5;
+let petShake=0, petShakeDir=1;
+let petParticles=[];
+let petScale=1, petScaleTarget=1;
+
+function showPetScreen(pet){
+  showScreen('screen-pet');
+  document.getElementById('petNameDisplay').textContent=pet.name;
+  document.getElementById('petNameDisplay').style.color=pet.ca;
+  document.getElementById('petGlow').style.background=`radial-gradient(circle,${pet.ca}77,${pet.cb}22)`;
+  document.getElementById('chatSendBtn').style.background=`linear-gradient(135deg,${pet.ca},${pet.cb})`;
+
+  const traits=[
+    {l:pet.bodyLabel,c:'#44aaff'},{l:pet.elemLabel,c:pet.ca},
+    {l:pet.moodLabel,c:'#aa44ff'},{l:pet.timeLabel,c:'#ffaa44'},
+  ];
+  document.getElementById('petTraits').innerHTML=traits.map(t=>
+    `<span class="trait-tag" style="color:${t.c};border-color:${t.c}44;background:${t.c}11">${t.l}</span>`
+  ).join('');
+  document.getElementById('petDna').innerHTML=
+    `<span style="color:var(--muted)">DNA: </span><span style="color:${pet.ca}">${pet.dna}</span><br>`+
+    `<span style="color:var(--muted)">w₀=${pet.w0} · w₁=${pet.w1} · w₂=${pet.w2}</span>`;
+
+  // greet
+  const greets=[
+    `Эй. Значит, ${pet.name} — это я. Ладно, сойдёт.`,
+    `${pet.name}! Это моё имя?! Мне нравится! Привет-привет! 💕`,
+    `${pet.name}... Красивое имя. Я буду думать о нём.`,
+    `${pet.name}?? меня так зовут!! Что происходит я в восторге!!`,
+  ];
+  const fm=document.getElementById('firstMsg');
+  fm.textContent=greets[pet.mv];
+  fm.style.background=`${pet.ca}1a`;fm.style.border=`1px solid ${pet.ca}33`;
+
+  // canvas events
+  const pc=document.getElementById('petCanvas');
+  pc.onmousemove=e=>{
+    const r=pc.getBoundingClientRect();
+    mousePX=(e.clientX-r.left)/r.width;
+    mousePY=(e.clientY-r.top)/r.height;
+  };
+  pc.onclick=e=>{
+    // click = tickle = particles burst
+    const r=pc.getBoundingClientRect();
+    const cx=(e.clientX-r.left)/r.width*580;
+    const cy=(e.clientY-r.top)/r.height*580;
+    spawnPetParticles(pet,cx,cy);
+    petShake=12; petShakeDir=1;
+    petScaleTarget=1.15;
+    setTimeout(()=>petScaleTarget=1,200);
+  };
+  pc.onmouseleave=()=>{mousePX=0.5;mousePY=0.5;};
+
+  if(petAnimFrame)cancelAnimationFrame(petAnimFrame);
+  petPhase=0;petScale=1;petScaleTarget=1;petShake=0;
+  animPetCanvas(pet);
+}
+
+function spawnPetParticles(pet,cx,cy){
+  for(let i=0;i<22;i++){
+    const angle=Math.random()*Math.PI*2;
+    const spd=Math.random()*10+3;
+    petParticles.push({
+      x:cx,y:cy,vx:Math.cos(angle)*spd,vy:Math.sin(angle)*spd,
+      life:1,decay:0.025+Math.random()*.03,
+      r:Math.random()*9+3,
+      col:[pet.ca,pet.cb,'#ffffff'][Math.floor(Math.random()*3)],
+    });
+  }
+}
+
+function animPetCanvas(pet){
+  const canvas=document.getElementById('petCanvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=580,H=580,cx=W/2,cy=H/2;
+  ctx.clearRect(0,0,W,H);
+
+  const t=petPhase;
+  petScale+=(petScaleTarget-petScale)*.15;
+  if(petShake>0){petShake*=.75;}
+
+  // bg glow
+  const bg=ctx.createRadialGradient(cx,cy,10,cx,cy,240);
+  bg.addColorStop(0,pet.ca+'1a');bg.addColorStop(1,'transparent');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  // cursor repel/attract: creature body shifts away from cursor slightly
+  const mox=(mousePX-.5)*60*(pet.mv===0?-1:1); // dерзкий убегает, остальные тянутся
+  const moy=(mousePY-.5)*60*(pet.mv===0?-1:1);
+  const shakeX=petShake>0?(Math.random()-.5)*petShake*petShakeDir:0;
+
+  ctx.save();
+  ctx.translate(cx+mox*.35+shakeX, cy+moy*.35);
+  ctx.scale(petScale,petScale);
+  drawCreature(ctx,pet,0,0,t,'pet');
+  ctx.restore();
+
+  drawCreatureEyes(ctx,pet,cx+mox*.35+shakeX,cy+moy*.35,t,mousePX*W,mousePY*H);
+
+  // floating ambient particles around creature
+  for(let i=0;i<3;i++){
+    const a=t*pet.animSpeed*.2+i*(Math.PI*2/3);
+    const r=130+Math.sin(t+i)*20;
+    const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r*.7;
+    const alpha=(.3+Math.sin(t*2+i)*.2)*petScale;
+    ctx.beginPath();ctx.arc(px,py,3+Math.sin(t+i*2)*1.5,0,Math.PI*2);
+    ctx.fillStyle=pet.ca+Math.floor(alpha*255).toString(16).padStart(2,'0');
+    ctx.fill();
+  }
+
+  // click particles
+  petParticles=petParticles.filter(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.vx*=.95;p.life-=p.decay;
+    if(p.life<=0)return false;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+    ctx.fillStyle=p.col+Math.floor(p.life*220).toString(16).padStart(2,'0');
+    ctx.fill();
+    return true;
+  });
+
+  petPhase+=.02*pet.animSpeed;
+  petAnimFrame=requestAnimationFrame(()=>animPetCanvas(pet));
+}
+
+// ══ CREATURE DRAWING ══
+function mkGrad(ctx,pet,r){
+  const g=ctx.createRadialGradient(-r*.28,-r*.28,r*.05,0,0,r);
+  g.addColorStop(0,'#ffffff55');g.addColorStop(.3,pet.ca+'ee');g.addColorStop(1,pet.cb+'55');
+  return g;
+}
+
+function drawCreature(ctx,pet,cx,cy,t,mode){
+  ctx.save();ctx.translate(cx,cy);
+  const sp=pet.animSpeed;
+  if(pet.bv===0)_drawBall(ctx,pet,t,sp,mode);
+  else if(pet.bv===1)_drawStar(ctx,pet,t,sp,mode);
+  else if(pet.bv===2)_drawJelly(ctx,pet,t,sp,mode);
+  else _drawCrystal(ctx,pet,t,sp,mode);
+  ctx.restore();
+}
+
+function _drawBall(ctx,pet,t,sp,mode){
+  const bob=Math.sin(t)*16,sq=1+Math.sin(t*2.1)*.07,r=mode==='name'?105:108;
+  // shadow
+  ctx.beginPath();ctx.ellipse(0,r+bob+10,r*.6*sq,10,0,0,Math.PI*2);
+  ctx.fillStyle='rgba(0,0,0,.2)';ctx.fill();
+  ctx.save();ctx.translate(0,bob);ctx.scale(sq,2-sq);
+  // body
+  ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);
+  ctx.fillStyle=mkGrad(ctx,pet,r);ctx.fill();
+  // inner glow rings
+  for(let i=0;i<3;i++){
+    const ra=t+i*(Math.PI*2/3);
+    ctx.beginPath();ctx.arc(Math.cos(ra)*r*.3,Math.sin(ra)*r*.3,r*.2+Math.sin(t*1.5+i)*r*.05,0,Math.PI*2);
+    ctx.strokeStyle=pet.cb+'44';ctx.lineWidth=2;ctx.stroke();
+  }
+  // surface shimmer dots
+  for(let i=0;i<8;i++){
+    const a=t*.5+i*(Math.PI*2/8);
+    ctx.beginPath();ctx.arc(Math.cos(a)*r*.65,Math.sin(a)*r*.65,4+Math.sin(t*2+i)*2,0,Math.PI*2);
+    ctx.fillStyle='#ffffff22';ctx.fill();
+  }
+  ctx.restore();
+}
+
+function _drawStar(ctx,pet,t,sp,mode){
+  const bob=Math.sin(t)*12,rot=t*.35;
+  ctx.save();ctx.translate(0,bob);ctx.rotate(rot);
+  // outer glow
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+    const a=(i/10)*Math.PI*2-Math.PI/2,r=i%2===0?135+Math.sin(t+i*1.3)*12:58;
+    i===0?ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r):ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+  }
+  ctx.closePath();ctx.strokeStyle=pet.ca+'44';ctx.lineWidth=12;ctx.stroke();
+  // body
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+    const a=(i/10)*Math.PI*2-Math.PI/2,r=i%2===0?125+Math.sin(t+i*1.3)*10:52;
+    i===0?ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r):ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+  }
+  ctx.closePath();ctx.fillStyle=mkGrad(ctx,pet,125);ctx.fill();
+  ctx.strokeStyle=pet.ca+'88';ctx.lineWidth=2.5;ctx.stroke();
+  // center orb
+  ctx.beginPath();ctx.arc(0,0,30+Math.sin(t*2)*5,0,Math.PI*2);
+  ctx.fillStyle=pet.cb+'aa';ctx.fill();
+  ctx.restore();
+}
+
+function _drawJelly(ctx,pet,t,sp,mode){
+  const bob=Math.sin(t)*14;
+  ctx.save();ctx.translate(0,bob-25);
+  // body
+  ctx.beginPath();
+  for(let a=0;a<Math.PI*2;a+=.04){
+    const w=1+Math.sin(a*3+t)*.14+Math.sin(a*5-t*1.5)*.08+Math.sin(a*7+t*2)*.04;
+    const r=105*w;
+    const x=Math.cos(a)*r,y=Math.sin(a)*r*(a>0&&a<Math.PI?.55:1);
+    a<.05?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();ctx.fillStyle=mkGrad(ctx,pet,105);ctx.fill();
+  ctx.strokeStyle=pet.ca+'55';ctx.lineWidth=2;ctx.stroke();
+  // inner glow
+  const ig=ctx.createRadialGradient(0,-20,5,0,0,80);
+  ig.addColorStop(0,pet.cb+'44');ig.addColorStop(1,'transparent');
+  ctx.fillStyle=ig;ctx.fill();
+  // tentacles
+  for(let i=0;i<6;i++){
+    const tx=(i/5-.5)*170,ph=t+i*.7;
+    ctx.beginPath();ctx.moveTo(tx,65);
+    for(let s=0;s<60;s++){
+      ctx.lineTo(tx+Math.sin(ph+s*.12)*20*(s/60)*Math.sin(t*.5+i),68+s*2.3);
+    }
+    const grad=ctx.createLinearGradient(tx,65,tx,200);
+    grad.addColorStop(0,pet.ca+'cc');grad.addColorStop(1,pet.ca+'00');
+    ctx.strokeStyle=grad;ctx.lineWidth=3.5-i*.35;ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function _drawCrystal(ctx,pet,t,sp,mode){
+  const bob=Math.sin(t)*10,rot=Math.sin(t*.38)*.25;
+  ctx.save();ctx.translate(0,bob);ctx.rotate(rot);
+  // outer glow facets
+  for(let i=0;i<6;i++){
+    const a=(i/6)*Math.PI*2-Math.PI/2,a2=((i+.5)/6)*Math.PI*2-Math.PI/2;
+    const r=128+Math.sin(t+i)*8,ri=60;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+    ctx.lineTo(Math.cos(a2)*ri,Math.sin(a2)*ri);
+    ctx.lineTo(Math.cos(((i+1)/6)*Math.PI*2-Math.PI/2)*r,Math.sin(((i+1)/6)*Math.PI*2-Math.PI/2)*r);
+    ctx.closePath();
+    const alpha=.15+Math.sin(t+i)*.08;
+    ctx.fillStyle=pet.ca+Math.floor(alpha*255).toString(16).padStart(2,'0');ctx.fill();
+    ctx.strokeStyle=pet.ca+'44';ctx.lineWidth=1;ctx.stroke();
+  }
+  // main hex
+  ctx.beginPath();
+  for(let i=0;i<6;i++){
+    const a=(i/6)*Math.PI*2-Math.PI/2,r=118+Math.sin(t+i)*7;
+    i===0?ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r):ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+  }
+  ctx.closePath();ctx.fillStyle=mkGrad(ctx,pet,118);ctx.fill();
+  ctx.strokeStyle=pet.ca+'99';ctx.lineWidth=2;ctx.stroke();
+  // inner lines
+  for(let i=0;i<6;i++){
+    const a=(i/6)*Math.PI*2-Math.PI/2;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*118,Math.sin(a)*118);
+    ctx.strokeStyle=pet.cb+'33';ctx.lineWidth=1;ctx.stroke();
+  }
+  // center gem
+  ctx.beginPath();ctx.arc(0,0,28+Math.sin(t*2)*4,0,Math.PI*2);
+  const cg=ctx.createRadialGradient(0,0,2,0,0,28);
+  cg.addColorStop(0,'#fff9');cg.addColorStop(1,pet.cb+'88');
+  ctx.fillStyle=cg;ctx.fill();
+  ctx.restore();
+}
+
+function drawCreatureEyes(ctx,pet,cx,cy,t,mxPx,myPx){
+  // eyes follow the mouse
+  const bob=(pet.bv===2?Math.sin(t)*14:Math.sin(t)*16)+(pet.bv===2?-25:0);
+  const ey=cy+bob-(pet.bv===2?0:0);
+  const blink=Math.abs(Math.sin(t*.4))>.96;
+
+  const eyeOffsets=[-30,30];
+  eyeOffsets.forEach(exOff=>{
+    const ex=cx+exOff;
+    // direction to mouse
+    const dx=mxPx-ex, dy=myPx-ey;
+    const dist=Math.sqrt(dx*dx+dy*dy)||1;
+    const pupilOff=5;
+    const px=ex+(dx/dist)*pupilOff, py=ey+(dy/dist)*pupilOff;
+
+    // white
+    ctx.beginPath();ctx.ellipse(ex,ey,16,blink?2:16,0,0,Math.PI*2);
+    ctx.fillStyle='#fff';ctx.fill();
+    if(!blink){
+      // iris
+      ctx.beginPath();ctx.arc(px,py,9,0,Math.PI*2);
+      ctx.fillStyle=pet.ca+'cc';ctx.fill();
+      // pupil
+      ctx.beginPath();ctx.arc(px,py,6,0,Math.PI*2);
+      ctx.fillStyle='#111';ctx.fill();
+      // shine
+      ctx.beginPath();ctx.arc(px+3,py-3,3,0,Math.PI*2);
+      ctx.fillStyle='#fff';ctx.fill();
+    }
+  });
+}
+
+// ══ CHAT ══
+let chatHistory=[];
+async function sendMsg(){
+  const input=document.getElementById('chatInput');
+  const text=input.value.trim();if(!text)return;
+  input.value='';
+  const pet=window._pet;
+  addMsg('user',text);chatHistory.push({role:'user',content:text});
+  const tid='t'+Date.now();
+  addMsg('pet','...',tid,true,pet);
+  document.getElementById('chatSendBtn').disabled=true;
+  const sys=`Ты — AI-питомец по имени ${pet.name}. Твои параметры:
+Тело: ${pet.bodyLabel} | Стихия: ${pet.elemLabel} | Характер: ${pet.moodLabel}
+${pet.moodPrompt} ${pet.elemFlavor}
+Отвечай на русском. Максимум 2-3 предложения. Ты существо, не человек. Никогда не выходи из роли.`;
+  try{
+    const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+GROQ_KEY},
+      body:JSON.stringify({model:'llama-3.1-8b-instant',max_tokens:180,messages:[{role:'system',content:sys},...chatHistory.slice(-10)]})
+
+    });
+    const data=await res.json();
+    const reply=data.choices?.[0]?.message?.content||'...';
+    chatHistory.push({role:'assistant',content:reply});
+    const el=document.getElementById(tid);
+    if(el){el.textContent=reply;el.classList.remove('typing');}
+  }catch(e){
+    const el=document.getElementById(tid);
+    if(el){el.textContent='[Нет связи]';el.classList.remove('typing');}
+  }
+  document.getElementById('chatSendBtn').disabled=false;
+}
+
+function addMsg(role,text,id,typing=false,pet=null){
+  const msgs=document.getElementById('chatMessages');
+  const el=document.createElement('div');
+  el.className='msg '+role+(typing?' typing':'');
+  if(id)el.id=id;el.textContent=text;
+  if(role==='pet'&&pet){el.style.background=`${pet.ca}1a`;el.style.border=`1px solid ${pet.ca}33`;}
+  msgs.appendChild(el);msgs.scrollTop=msgs.scrollHeight;
+}
+
+// ══ UTILS ══
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function resetAll(){
+  answers={};curQ=0;chatHistory=[];petParticles=[];nameParticles=[];
+  if(petAnimFrame)cancelAnimationFrame(petAnimFrame);
+  if(nameAnimFrame)cancelAnimationFrame(nameAnimFrame);
+  document.getElementById('chatMessages').innerHTML='<div class="msg pet" id="firstMsg"></div>';
+  showScreen('screen-intro');
+}
+function hueShift(hex){
+  const m={'#44aaff':'#aa44ff','#ff8844':'#ffee44','#aa44ff':'#ff44aa','#44ffaa':'#44aaff','#ffaa44':'#ff44aa'};
+  return m[hex]||'#ffffff44';
+}
+</script>
+</body>
+</html>
