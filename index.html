@@ -14,7 +14,10 @@ html,body{width:100%;min-height:100vh;background:var(--bg);color:var(--text);fon
 @keyframes twinkle{0%,100%{opacity:var(--lo)}50%{opacity:var(--hi)}}
 
 .screen{display:none;min-height:100vh;position:relative;z-index:1;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px 80px;}
-.screen.active{display:flex;animation:fadeUp .55s cubic-bezier(.22,1,.36,1);}
+.screen.active{display:flex;
+  animation:
+  fadeUp .55s 
+  cubic-bezier(.22,1,.36,1);}
 @keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
 
 .intro-badge{font-family:'Tektur',sans-serif;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--muted);border:1px solid var(--border);border-radius:100px;padding:6px 18px;margin-bottom:28px;}
