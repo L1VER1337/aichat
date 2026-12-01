@@ -792,7 +792,7 @@ async function sendMsg(){
 ${pet.moodPrompt} ${pet.elemFlavor}
 Отвечай на русском. Максимум 2-3 предложения. Ты существо, не человек. Никогда не выходи из роли.`;
   try{
-    const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+    const res=await fetch('https://aichat-proxy.l1verzxc1337.workers.dev',{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+GROQ_KEY},
       body:JSON.stringify({model:'llama-3.1-8b-instant',max_tokens:180,messages:[{role:'system',content:sys},...chatHistory.slice(-10)]})
