@@ -802,7 +802,7 @@ ${pet.moodPrompt} ${pet.elemFlavor}
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
-        max_tokens:180,
+        max_tokens:3000,
         messages:[{role:'system',content:sys},...chatHistory.slice(-10),{role:'user',content:text}]
       })
     });
