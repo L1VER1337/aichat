@@ -204,7 +204,9 @@ sans-serif;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:va
 </div>
 
 <script>
-const GROQ_KEY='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';
+const API_URL = 'https://airouter-funpay.ru/v1/chat/completions';
+const API_KEY = 'sk-1ea06e0beb5f34287bb079329252e8851d18531fab7a4e7f09cb10aa83581192';
+const MODEL   = 'deepseek-v4-flash';
 
 // ══ STARS ══
 (()=>{
@@ -783,30 +785,43 @@ async function sendMsg(){
   const text=input.value.trim();if(!text)return;
   input.value='';
   const pet=window._pet;
-  addMsg('user',text);chatHistory.push({role:'user',content:text});
+  addMsg('user',text);
   const tid='t'+Date.now();
   addMsg('pet','...',tid,true,pet);
-  document.getElementById('chatSendBtn').disabled=true;
+  const sendBtn=document.getElementById('chatSendBtn');
+  sendBtn.disabled=true;
+
   const sys=`Ты — AI-питомец по имени ${pet.name}. Твои параметры:
 Тело: ${pet.bodyLabel} | Стихия: ${pet.elemLabel} | Характер: ${pet.moodLabel}
 ${pet.moodPrompt} ${pet.elemFlavor}
 Отвечай на русском. Максимум 2-3 предложения. Ты существо, не человек. Никогда не выходи из роли.`;
+
+  const el=()=>document.getElementById(tid);
   try{
-      const res=await fetch('https://aichatproxy.ru',{
+    const res=await fetch(API_URL,{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model:'llama-3.1-8b-instant',max_tokens:180,messages:[{role:'system',content:sys},...chatHistory.slice(-10)]})
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer '+API_KEY
+      },
+      body:JSON.stringify({
+        model:MODEL,
+        max_tokens:180,
+        temperature:0.9,
+        messages:[{role:'system',content:sys},...chatHistory.slice(-10),{role:'user',content:text}]
+      })
     });
+    if(!res.ok) throw new Error('HTTP '+res.status);
     const data=await res.json();
-    const reply=data.choices?.[0]?.message?.content||'...';
-    chatHistory.push({role:'assistant',content:reply});
-    const el=document.getElementById(tid);
-    if(el){el.textContent=reply;el.classList.remove('typing');}
+    let reply=data.choices?.[0]?.message?.content||'';
+    reply=reply.replace(/<think>[\s\S]*?<\/think>/g,'').trim()||'...';
+    chatHistory.push({role:'user',content:text},{role:'assistant',content:reply});
+    if(el()){el().textContent=reply;el().classList.remove('typing');}
   }catch(e){
-    const el=document.getElementById(tid);
-    if(el){el.textContent='[Нет связи]';el.classList.remove('typing');}
+    console.error(e);
+    if(el()){el().textContent='[Нет связи]';el().classList.remove('typing');}
   }
-  document.getElementById('chatSendBtn').disabled=false;
+  sendBtn.disabled=false;
 }
 
 function addMsg(role,text,id,typing=false,pet=null){
