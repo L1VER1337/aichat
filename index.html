@@ -204,7 +204,7 @@ sans-serif;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:va
 </div>
 
 <script>
-const API_URL = 'https://airouter-funpay.ru/v1/chat/completions';
+const API_URL = 'https://aiproxcy.l1verzxc1337.workers.dev/';
 const API_KEY = 'sk-1ea06e0beb5f34287bb079329252e8851d18531fab7a4e7f09cb10aa83581192';
 const MODEL   = 'deepseek-v4-flash';
 
@@ -800,14 +800,9 @@ ${pet.moodPrompt} ${pet.elemFlavor}
   try{
     const res=await fetch(API_URL,{
       method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'Authorization':'Bearer '+API_KEY
-      },
+      headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
-        model:MODEL,
         max_tokens:180,
-        temperature:0.9,
         messages:[{role:'system',content:sys},...chatHistory.slice(-10),{role:'user',content:text}]
       })
     });
